@@ -29,6 +29,7 @@ rkS=str(Y) if os.path.exists('in/rankings_season.txt') and open('in/rankings_sea
 meta={'updated':datetime.date.fromisoformat(U['date']).strftime('%d/%m/%Y'),'season':Y,'refYear':Y,'rkSeason':rkS,'club':club,
       'cncExtra':[{'nom':c[0],'pts':c[3]} for c in U['cnc'] if c[0] not in have],'qualifs':Q,
       'g2':(lambda g:(g.update({'tests':json.load(open('in/tests_g2.json'))['tests']}) if os.path.exists('in/tests_g2.json') else None) or g)(json.load(open('in/groupe2.json'))),'tests':{k:json.load(open(f'in/tests_{k}.json'))['tests'] for k in ('g1','g3','av') if os.path.exists(f'in/tests_{k}.json')},'pts':json.load(open('in/points_ffn.json')),'avRank':(json.load(open('in/av_rank.json')) if os.path.exists('in/av_rank.json') else None)}
+if os.path.exists('in/echeances.json'): meta['echeances']=json.load(open('in/echeances.json')).get('items',[])  # échéances (base de l'artifact), visibles par tous
 rk=json.load(open('in/rankings.json')) if os.path.exists('in/rankings.json') else {}
 json.dump({'meta':meta,'swimmers':sw,'rankings':rk},open('site/data.json','w'),ensure_ascii=False,separators=(',',':'))
 print('OK',len(sw),'nageurs',sum(len(s['p']) for s in sw),'perfs · club',club)
