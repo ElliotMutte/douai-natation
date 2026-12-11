@@ -183,6 +183,21 @@ body.dev-phone #grpView td:first-child{white-space:normal;min-width:80px}
 .tfT td{padding:4px 2px}.tfT td:first-child{max-width:96px;white-space:normal;line-height:1.2}
 @media(max-width:700px){.tfT input{width:44px;padding:8px 2px}.tfT td:first-child{max-width:70px;font-size:12px;word-break:break-word}.tfT th{padding:4px 2px}}
 body.dev-phone .tfT input{width:44px;padding:8px 2px}body.dev-phone .tfT td:first-child{max-width:70px;font-size:12px;word-break:break-word}body.dev-phone .tfT th{padding:4px 2px}
+/* --- pop-up dernière compétition --- */
+.pop{position:fixed;right:16px;bottom:16px;z-index:1000;width:min(420px,calc(100vw - 32px));max-height:min(72vh,600px);display:flex;flex-direction:column;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(11,45,79,.28);overflow:hidden}
+.pop-h{background:linear-gradient(120deg,var(--navy),#123f6d 60%,var(--teal));color:#fff;padding:12px 44px 12px 14px;position:relative}
+.pop-h h3{margin:0;font-size:19px;color:#fff}.pop-h .small{opacity:.85}
+.pop-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.pop-x:hover{background:rgba(255,255,255,.32)}
+.pop-b{padding:12px 14px;overflow:auto}
+.pop-b h4{margin:12px 0 6px;font-size:14px;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}.pop-b h4:first-child{margin-top:0}
+.pop-sw{padding:6px 0;border-bottom:1px solid var(--line)}.pop-sw:last-child{border-bottom:0}
+.pop-p{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:1px 0}.pop-p b{font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:1px 7px;margin-left:4px}.tag.rp{background:#e3f4e6;color:#1b5e20}.tag.first{background:#e3f0fd;color:#1565c0}
+.pop-new{display:flex;flex-wrap:wrap;gap:6px}.pop-new span{background:#fff8e1;border:1px solid #e6c200;color:#6b5a00;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.pop-chip{position:fixed;right:16px;bottom:16px;z-index:999;border:0;border-radius:999px;padding:10px 14px;background:var(--navy);color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 6px 20px rgba(11,45,79,.3);cursor:pointer}
+@media(max-width:600px){.pop{right:10px;bottom:10px;width:calc(100vw - 20px);max-height:55vh}.pop-h h3{font-size:16px}.pop-chip{right:10px;bottom:10px}}
+@media print{.pop,.pop-chip{display:none!important}}
 </style>
 </head>
 <body>
@@ -1073,6 +1088,32 @@ function renderNews(){const end=META.updated.split('/').reverse().join('-');cons
   $('#newsCard').innerHTML=`<div class="small muted" style="text-transform:uppercase;letter-spacing:.04em">Infos complémentaires</div><h2>Nouveautés</h2><p class="small muted" style="margin-top:-4px">Du ${fdate(start)} au ${META.updated}</p>${!pbs.length&&!QL.length?'<p class="muted">Pas de nouvelle performance sur cette période.</p>':`<div class="news-list">
    <div><h3>Records personnels battus (${pbs.length})</h3>${pbs.sort((a,b)=>b.p.pts-a.p.pts).slice(0,15).map(x=>`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${nageurLink(x.s)} · ${evName(x.p.e)} ${x.p.b} m <b>${x.p.t}</b> <span class="better">−${x.gain.toFixed(2)} s</span></div>`).join('')}${pbs.length>15?`<p class="small muted">… et ${pbs.length-15} autres.</p>`:''}</div>
    <div style="margin-top:14px"><h3>Nouveaux temps qualificatifs (${QL.length})</h3>${QL.slice(0,15).map(x=>`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--line)">${nageurLink(x.s)} · <b>${esc(x.q.comp)}</b> <span class="muted">${esc(x.q.cat)}</span> · ${evName(x.p.e)} ${x.p.t} <span class="muted">(limite ${x.q.tps.replace(/^00:/,'')})</span></div>`).join('')||'<p class="small muted">Aucun cette fois.</p>'}</div></div>`}`;}
+// ---------- pop-up : dernière compétition ----------
+function lastMeet(){let D='';SW.forEach(s=>s.perfs.forEach(p=>{if(p.d>D)D=p.d}));if(!D)return null;
+  const d0=new Date(D);d0.setDate(d0.getDate()-2);const start=d0.toISOString().slice(0,10);
+  const comps=new Map(),rows=[],news=[];
+  for(const s of SW){const w=s.perfs.filter(p=>p.d>=start&&p.d<=D);if(!w.length)continue;
+    w.forEach(p=>comps.set(p.lieu+'|'+p.d,{lieu:p.lieu,d:p.d,niv:p.niv}));
+    const first=s.perfs.reduce((a,p)=>p.d<a?p.d:a,'9999');if(first>=start)news.push(s);
+    const items=w.map(p=>{const prev=s.perfs.filter(x=>x!==p&&x.e===p.e&&x.b===p.b&&x.d<p.d);const best=prev.length?Math.min(...prev.map(x=>x.s)):null;
+      return {p,rp:best!==null&&p.s<best,gain:best!==null?best-p.s:0,first:best===null}}).sort((a,b)=>b.p.pts-a.p.pts);
+    rows.push({s,items,nrp:items.filter(x=>x.rp).length});}
+  rows.sort((a,b)=>b.nrp-a.nrp||b.items[0].p.pts-a.items[0].p.pts);
+  return {D,start,comps:[...comps.values()].sort((a,b)=>a.d<b.d?-1:1),rows,news};}
+function showPop(force){const M=lastMeet();if(!M||!M.rows.length)return;const key=META.updated+'|'+M.D;
+  $$('.pop,.pop-chip').forEach(x=>x.remove());
+  if(!force&&local('popSeen')===key){const c=document.createElement('button');c.className='pop-chip noprint';c.textContent='🏊 Dernière compétition';c.onclick=()=>showPop(true);document.body.appendChild(c);return}
+  const nrp=M.rows.reduce((a,r)=>a+r.nrp,0),nperf=M.rows.reduce((a,r)=>a+r.items.length,0);
+  const where=M.comps.map(c=>`${esc(c.lieu)} (${fdate(c.d)})`).join(' · ');
+  const el=document.createElement('div');el.className='pop noprint';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dernière compétition');
+  el.innerHTML=`<div class="pop-h"><div class="small">Dernière compétition</div><h3>Bravo aux nageurs du week-end ! 👏</h3><div class="small">${where}</div><button class="pop-x" aria-label="Fermer">×</button></div>
+  <div class="pop-b"><p class="small" style="margin:0 0 10px">Félicitations aux <b>${M.rows.length}</b> nageurs engagés : <b>${nperf}</b> performances${nrp?`, dont <b>${nrp}</b> record${nrp>1?'s':''} personnel${nrp>1?'s':''} battu${nrp>1?'s':''}`:''}.</p>
+  ${M.news.length?`<h4>🎉 Bienvenue aux nouveaux nageurs (${M.news.length})</h4><p class="small muted" style="margin:0 0 6px">Première compétition sous les couleurs du club, bravo !</p><div class="pop-new">${M.news.map(s=>`<span data-open="${s.id}">${esc(s.nom)}</span>`).join('')}</div>`:''}
+  <h4>Nouvelles performances</h4>${M.rows.map(r=>`<div class="pop-sw">${nageurLink(r.s)}${r.nrp?` <span class="tag rp">${r.nrp} RP</span>`:''}${r.items.map(x=>`<div class="pop-p"><span>${evName(x.p.e)} ${x.p.b} m${x.rp?`<span class="tag rp">RP −${fr2(x.gain)} s</span>`:x.first?'<span class="tag first">1re</span>':''}</span><span><b>${x.p.t.replace(/^00:/,'')}</b> <span class="muted small">${x.p.pts} pts</span></span></div>`).join('')}</div>`).join('')}
+  <p class="small muted" style="margin:10px 0 0">RP = record personnel battu · 1re = première fois sur l'épreuve.</p></div>`;
+  document.body.appendChild(el);
+  el.querySelector('.pop-x').onclick=()=>{local('popSeen',key);showPop()};
+  el.querySelectorAll('[data-open]').forEach(a=>a.onclick=()=>show('nageurs',a.dataset.open));}
 // ---------- préparer les engagements ----------
 let ENG={comp:null,src:'saison'};
 function renderEngage(){const comps=[...new Set((META.qualifs||[]).filter(q=>q.tps).map(q=>q.niv+'|'+q.comp))];if(!ENG.comp)ENG.comp=comps.find(c=>c.includes('Championnats du Nord'))||comps[0];
@@ -1197,6 +1238,7 @@ async function boot(){
     if(!e.d||!e.nom){$('#eMsg').textContent='Date et nom requis';return} echs.push(e); persist('echeances/list',{items:echs}).then(ok=>$('#eMsg').textContent=ok?'Enregistré ✓':'Enregistré sur cet appareil'); renderEch();};
   $('#eList').addEventListener('click',e=>{const i=e.target.dataset.edel;if(i!==undefined){echs.splice(+i,1);persist('echeances/list',{items:echs});renderEch()}});
   const h=(location.hash||'').slice(1); show(['club','nageurs','avenirs','tent','interclubs','qualifs','entrainement','echeances','reseaux'].includes(h)?h:'club');
+  try{showPop()}catch(e){console.warn('pop',e)}
   initDB();
 }
 boot().catch(e=>{document.querySelector('main').innerHTML='<div class="card">Impossible de charger les données : '+esc(e.message)+'</div>'});
